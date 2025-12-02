@@ -1732,7 +1732,7 @@ void SampleUI::buildUI(void)
         }
     }
 
-    if ( m_app.GetGame() != nullptr && m_app.GetGame()->IsInitialized() )
+    if ( m_app.GetGame() != nullptr && m_app.GetGame()->IsInitialized() && m_app.GetCurrentView())
     {
         m_app.GetGame()->StandaloneGUI(m_app.GetCurrentView(), float2(m_app.GetDisplaySize()));
     }

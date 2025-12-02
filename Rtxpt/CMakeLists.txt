@@ -115,7 +115,10 @@ add_custom_target(ShaderDynamicAssets ALL DEPENDS "${DYNSH_COPY1_MARKER}" "${DYN
 
 ##########################################################################
 
-add_executable(${project} WIN32 ${sources})
+add_definitions(-DRTXPT_EXPORTS)
+
+#add_executable(${project} SHARED WIN32 ${sources})
+add_library(${project} SHARED ${sources})
 
 add_dependencies(${project} rtxpt_shaders nrd_shaders omm_shaders ShaderDynamicAssets ShaderDynamicAssets_CopyAlways)
 

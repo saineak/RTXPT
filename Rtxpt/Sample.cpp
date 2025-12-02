@@ -57,64 +57,13 @@ using namespace donut::render;
 
 #include <thread>
 
-#ifdef _WIN32
-// Use discrete GPU by default on laptops.
-extern "C"
-{
-    // http://developer.download.nvidia.com/devzone/devcenter/gamegraphics/files/OptimusRenderingPolicies.pdf
-    __declspec(dllexport) DWORD NvOptimusEnablement = 1;
-
-    // https://gpuopen.com/learn/amdpowerxpressrequesthighperformance/
-    __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
-}
-#endif
-
-#if defined(RTXPT_D3D_AGILITY_SDK_VERSION)
-// Required for Agility SDK on Windows 10. Setup 1.c. 2.a.
-// https://devblogs.microsoft.com/directx/gettingstarted-dx12agility/
-extern "C"
-{
-    __declspec(dllexport) extern const UINT D3D12SDKVersion = RTXPT_D3D_AGILITY_SDK_VERSION;
-    __declspec(dllexport) extern const char* D3D12SDKPath = ".\\D3D12\\";
-}
-#endif
+#define KEY_DOWN(_KEY) ((GetAsyncKeyState(_KEY) & 0x8000) ? 1:0) 
 
 static const int c_swapchainCount = 3;
 
 static const char* g_windowTitle = "RTX Path Tracing v1.7.0";
-
 const float c_envMapRadianceScale = 1.0f / 4.0f; // used to make input 32bit float radiance fit into 16bit float range that baker supports; going lower than 1/4 causes issues with current BC6U compression algorithm when used
-
 static FPSLimiter g_FPSLimiter;
-
-static donut::log::Callback g_DonutDefaultCallback = nullptr;
-
-static void SampleLogCallback(donut::log::Severity severity, const char* message)
-{
-    // This lets us demote some of Streamline errors that aren't errors into warnings
-    if (severity == donut::log::Severity::Error)
-    {
-        std::string msg(message);
-        if (msg.find("Don't know the size") != std::string::npos)
-            severity = donut::log::Severity::Warning;
-        if (msg.find("dlss_gEntry.cpp") != std::string::npos)
-        {
-            if (    msg.find("Unable to find DRS context") != std::string::npos 
-                ||  msg.find("NGX indicates DLSS-G is not available") != std::string::npos)
-                severity = donut::log::Severity::Warning;
-        }
-        if( msg.find( "Missing NGX context" ) != std::string::npos
-            || msg.find( "Unable to find NGX " ) != std::string::npos 
-            || msg.find( "NvAPI_D3D_Sleep" ) != std::string::npos )
-            severity = donut::log::Severity::Warning;
-    }
-    // if (std::string(message).find(std::string("PFunPresentBefore failed The application made a call that is invalid")) != std::string::npos)
-    // {
-    //     int dbg = 0; dbg++;
-    // }
-
-    g_DonutDefaultCallback(severity, message);
-}
 
 Sample::Sample( donut::app::DeviceManager * deviceManager, CommandLineOptions& cmdLine, SampleUIData & ui )
     : app::ApplicationBase( deviceManager ), m_cmdLine(cmdLine), m_ui( ui )
@@ -659,7 +608,7 @@ void Sample::SceneLoaded( )
 
     m_progressLoading.Set(100);
 }
-
+ 
 bool Sample::KeyboardUpdate(int key, int scancode, int action, int mods)
 {
     if (m_zoomTool && m_zoomTool->KeyboardUpdate(key, scancode, action, mods))
@@ -670,7 +619,6 @@ bool Sample::KeyboardUpdate(int key, int scancode, int action, int mods)
 
     if (m_sampleGame && m_sampleGame->KeyboardUpdate(key, scancode, action, mods))
         return true;
-
 
     if (key == GLFW_KEY_SPACE && action == GLFW_PRESS && mods != GLFW_MOD_CONTROL && mods != GLFW_MOD_ALT)
     {
@@ -689,8 +637,7 @@ bool Sample::KeyboardUpdate(int key, int scancode, int action, int mods)
         // We instead set the F13 as the PC_Ping key in the constants and compare against that.
          GetDeviceManager()->GetStreamline().ReflexTriggerPcPing(GetFrameIndex());
     }
-#endif
-
+#endif 
     return true;
 }
 
@@ -1263,9 +1210,11 @@ void Sample::CreateRenderPasses( bool& exposureResetRequired, nvrhi::CommandList
         m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
         m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
     }
-    m_envMapBaker->CreateRenderPasses(m_shaderDebug);
-    m_lightsBaker->CreateRenderPasses(m_bindlessLayout, m_CommonPasses, m_shaderDebug, screenResolution);
 
+    m_envMapBaker->CreateRenderPasses(m_shaderDebug); 
+    m_lightsBaker->CreateRenderPasses(m_bindlessLayout, m_CommonPasses, m_shaderDebug, screenResolution);
+  
+ 
 #if 0 // enable if needed
     if (m_gpuSort == nullptr)
         m_gpuSort = std::make_shared<GPUSort>(GetDevice(), m_shaderFactory);
@@ -1824,8 +1773,59 @@ void Sample::PostProcessPostToneMapping(nvrhi::ICommandList* commandList, const 
     }
 }
 
+//int32_t testvideo_frame = 0;
+//bool d = false;
+//float ft = 0;
+
 void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 {
+    //m_commandList->open();
+    //for (auto i : m_scene->GetSceneGraph()->GetMaterials()) {
+    //    if (i->name == "LargePicture") {
+    //        i->emissiveColor = dm::float3(1.f, 1.f, 1.f);
+
+    //        i->enableEmissiveTexture = true;
+    //        i->emissiveTexture = m_TextureCache->LoadTextureFromFile("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/pic5wide111.jpg", true, nullptr, m_commandList);
+    //    }
+    //}
+    //m_commandList->close();
+    //GetDevice()->executeCommandList(m_commandList);
+    //GetDevice()->waitForIdle();
+
+    //if (KEY_DOWN('F') ) {
+    //    ft += GetDeviceManager()->GetAverageFrameTimeSeconds();
+    //    if (ft > 0.05) {
+    //        ft = 0;
+    //        m_commandList->open();
+
+    //        for (auto& i : m_materialsBaker->m_materials) {
+
+    //            if (i->Name == "LargePicture") {
+
+    //                char buffer[10];
+    //                sprintf(buffer, "%03d", testvideo_frame);
+
+    //                std::string path = std::string("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/testvideo/frame") + std::string(buffer) + ".bmp";
+
+    //                i->EmissiveTexture.Loaded =
+    //                    m_TextureCache->LoadTextureFromFile(path, true, nullptr, m_commandList);
+
+    //                i->BaseTexture = i->EmissiveTexture;
+
+    //                i->GPUDataDirty = true;
+    //            }
+    //        }
+
+    //        m_commandList->close();
+
+    //        GetDevice()->executeCommandList(m_commandList);
+    //        GetDevice()->waitForIdle();
+
+    //        testvideo_frame++;
+    //        if (testvideo_frame > 310) testvideo_frame = 0;
+    //    }
+    //}
+ 
     const auto& fbinfo = framebuffer->getFramebufferInfo();
     m_displaySize = m_renderSize = uint2(fbinfo.width, fbinfo.height);
     float lodBias = 0.f;
@@ -1890,7 +1890,8 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
     if (m_ui.ShaderReloadRequested)
     {
         m_ui.ShaderReloadRequested = false;
-        m_shaderFactory->ClearCache();
+        m_shaderFactory->ClearCache();   
+         
         needNewPasses = true;
     }
 
@@ -1902,6 +1903,7 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
         for (int i = 0; i < std::size(m_nrd); i++)
             m_nrd[i] = nullptr;
     }
+
 
     // Acceleration structures need some material info, whilst other passes need acceleration structures, so first set up materials if needed
     if (needNewPasses)
@@ -1931,23 +1933,25 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 
         if (m_zoomTool == nullptr)
             m_zoomTool = std::make_unique<ZoomTool>(GetDevice(), m_shaderFactory);
+
     }
+
 
     // Changes to material properties and settings can require a BLAS/TLAS or subInstanceBuffer rebuild (alpha tested/exclusion flags etc); otherwise this is a no-op.
     RecreateAccelStructs(m_commandList);
 
     // this will also create or update materials which can trigger the need to update acceleration structures
     if (needNewPasses)
-    {
+    { 
         m_progressInitializingRenderer.Set(40);
         GetDevice()->waitForIdle();    // some subsystems have resources that could still be in use and might be deleted - make sure that's safe
-        m_commandList->open();
+        m_commandList->open(); 
         CreateRenderPasses(exposureResetRequired, m_commandList);
         m_commandList->close();
         GetDevice()->executeCommandList(m_commandList);
         m_progressInitializingRenderer.Set(70);
     }
-
+ 
     // this is the point where main ray tracing pipelines will actually get compiled
     m_ptPipelineBaker->Update(m_scene, (unsigned int)m_subInstanceData.size(), [this](std::vector<donut::engine::ShaderMacro> & macros){ this->FillPTPipelineGlobalMacros(macros); }, needNewPasses);
     m_progressInitializingRenderer.Set(90);
@@ -1970,8 +1974,9 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
             cameraData = BridgeCamera(uint(viewSize.x), uint(viewSize.y), outputAspectRatio, m_camera.GetPosition(), m_camera.GetDir(), m_camera.GetUp(), fovY, m_cameraZNear, 1e7f, m_ui.CameraFocalDistance, m_ui.CameraAperture, jitter);
         }
 
-        if (needNewPasses || needNewBindings || m_bindingSet == nullptr)
-            m_shaderDebug->CreateRenderPasses(framebuffer, m_renderTargets->Depth);
+        if (needNewPasses || needNewBindings || m_bindingSet == nullptr) { 
+            m_shaderDebug->CreateRenderPasses(framebuffer, m_renderTargets->Depth); 
+        }
 
         if (m_ui.EnableShaderDebug)
         {
@@ -1998,12 +2003,11 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
             m_rtxdiPass->Reset();
         RtxdiSetupFrame(framebuffer, cameraData, m_renderSize);
     }
-
+ 
 	if( needNewPasses || needNewBindings || m_bindingSet == nullptr )
     {
         m_progressInitializingRenderer.Set(95);
         RAII_SCOPE( m_commandList->close(); GetDevice()->executeCommandList(m_commandList);, m_commandList->open(););
-
         // WARNING: this must match the layout of the m_bindingLayout (or switch to CreateBindingSetAndLayout)
         // Fixed resources that do not change between binding sets
         nvrhi::BindingSetDesc bindingSetDescBase;
@@ -2110,6 +2114,7 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 
             m_linesPipeline = GetDevice()->createGraphicsPipeline(psoDesc, framebuffer);
         }
+
         m_progressInitializingRenderer.Stop();
     }
 
@@ -2175,11 +2180,11 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 		if (m_ui.ActualUseRTXDIPasses())
             m_rtxdiPass->BeginFrame(m_commandList, *m_renderTargets, m_bindingLayout, m_bindingSet);
 
-        PathTrace(framebuffer, constants);
+        PathTrace(nullptr, constants);
 
-        Denoise(framebuffer);
+        Denoise(nullptr);
 
-        PostProcessAA(framebuffer, needNewPasses || m_ui.ResetRealtimeCaches);
+        PostProcessAA(nullptr, needNewPasses || m_ui.ResetRealtimeCaches);
     }
 
     donut::engine::PlanarView fullscreenView = *m_view;
@@ -2202,6 +2207,13 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
     m_zoomTool->Render(m_commandList, m_renderTargets->LdrColor);
 
     m_commandList->beginMarker("Blit");
+
+    for (auto i : framebuffer->getDesc().colorAttachments) {
+        m_commandList->beginTrackingTextureState(i.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::ShaderResource);
+        m_commandList->setTextureState(i.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::RenderTarget);
+    }
+    m_commandList->commitBarriers();
+
     m_CommonPasses->BlitTexture(m_commandList, framebuffer, m_renderTargets->LdrColor, m_bindingCache.get());
     m_commandList->endMarker();
 
@@ -2348,6 +2360,7 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 	GetDeviceManager()->SetVsyncEnabled(m_ui.EnableVsync);
 
     PostUpdatePathTracing();
+ 
 }
 
 std::shared_ptr<donut::engine::Material> Sample::FindMaterial(int materialID) const
@@ -2447,6 +2460,7 @@ void Sample::PathTrace(nvrhi::IFramebuffer* framebuffer, const SampleConstants &
 
         if (useFusedDIGIFinal)
             m_rtxdiPass->ExecuteFusedDIGIFinal(m_commandList, m_bindingSet);
+         
     }
 
     if (useStablePlanes && (m_ui.DebugView >= DebugViewType::ImagePlaneRayLength && m_ui.DebugView <= DebugViewType::StablePlaneSpecHitDist || m_ui.DebugView == DebugViewType::StableRadiance) )
@@ -2700,187 +2714,187 @@ donut::math::float2 Sample::ComputeCameraJitter(uint frameIndex)
     return m_temporalAntiAliasingPass->GetCurrentPixelOffset();
 }
 
-
-#ifdef _WIN32
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
-#else
-int main(int __argc, const char** __argv)
-#endif
-{
-    // Override Donut callback
-    g_DonutDefaultCallback = donut::log::GetCallback();
-    donut::log::SetCallback(SampleLogCallback);
-
-    nvrhi::GraphicsAPI api = app::GetGraphicsAPIFromCommandLine(__argc, __argv);
-    app::DeviceManager* deviceManager = app::DeviceManager::Create(api);
-
-    app::DeviceCreationParameters deviceParams;
-    deviceParams.backBufferWidth = 0;   // initialized from CmdLine
-    deviceParams.backBufferHeight = 0;  // initialized from CmdLine
-    deviceParams.swapChainSampleCount = 1;
-    deviceParams.swapChainBufferCount = c_swapchainCount;
-    deviceParams.startFullscreen = false;
-    deviceParams.startBorderless = false;
-    deviceParams.vsyncEnabled = true;
-    deviceParams.enableRayTracingExtensions = true;
-#if DONUT_WITH_DX12
-#if defined(RTXPT_D3D_AGILITY_SDK_VERSION)
-    deviceParams.featureLevel = D3D_FEATURE_LEVEL_12_2;
-    static const UUID D3D12ExperimentalShaderModels = { 0x76f5573e, 0xf13a, 0x40f5, {0xb2, 0x97, 0x81, 0xce, 0x9e, 0x18, 0x93, 0x3f} };
-    static const UUID D3D12StateObjectsExperiment = { 0x398a7fd6, 0xa15a, 0x42c1, {0x96, 0x05, 0x4b, 0xd9, 0x99, 0x9a, 0x61, 0xaf} };
-    static const UUID D3D12RaytracingExperiment = { 0xb56e238b, 0xe886, 0x46d8, {0x9b, 0xe1, 0x34, 0x10, 0x30, 0x31, 0x45, 0x09} };
-    UUID Features[] = { D3D12ExperimentalShaderModels }; //, D3D12StateObjectsExperiment }; //, D3D12RaytracingExperiment };
-    HRESULT ok = D3D12EnableExperimentalFeatures(_countof(Features), Features, nullptr, nullptr);
-#else
-    deviceParams.featureLevel = D3D_FEATURE_LEVEL_12_1;
-#endif
-#endif
-#if defined(_DEBUG)
-    deviceParams.enableDebugRuntime = true;
-    deviceParams.enableWarningsAsErrors = true;
-    deviceParams.enableNvrhiValidationLayer = true;
-    deviceParams.enableGPUValidation = false;       // <- this severely impact performance but is good to enable from time to time
-#endif
-    deviceParams.supportExplicitDisplayScaling = true;
-
-#if DONUT_WITH_STREAMLINE
-    deviceParams.checkStreamlineSignature = true;   // <- Set to false if you're using a local build of streamline
-    deviceParams.streamlineAppId = 231313132;
-#if defined(_DEBUG)
-    deviceParams.enableStreamlineLog = true;
-#endif
-#endif
-
-#if DONUT_WITH_VULKAN
-    deviceParams.requiredVulkanDeviceExtensions.push_back("VK_KHR_buffer_device_address");
-    deviceParams.requiredVulkanDeviceExtensions.push_back("VK_KHR_format_feature_flags2");
-
-    // Attachment 0 not written by fragment shader; undefined values will be written to attachment (OMM baker)
-    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x0000000023e43bb7);
-
-    // vertex shader writes to output location 0.0 which is not consumed by fragment shader (OMM baker)
-    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x000000000609a13b);
-
-    // vkCmdPipelineBarrier2(): pDependencyInfo.pBufferMemoryBarriers[0].dstAccessMask bit VK_ACCESS_SHADER_READ_BIT
-    // is not supported by stage mask (Unhandled VkPipelineStageFlagBits)
-    // Vulkan validation layer not supporting OMM?
-    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x00000000591f70f2);
-
-    // vkCmdPipelineBarrier2(): pDependencyInfo->pBufferMemoryBarriers[0].dstAccessMask(VK_ACCESS_SHADER_READ_BIT) is not supported by stage mask(VK_PIPELINE_STAGE_2_MICROMAP_BUILD_BIT_EXT)
-    // Vulkan Validaiotn layer not supporting OMM bug
-    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x000000005e6e827d);
-#endif
-
-    deviceParams.enablePerMonitorDPI = true;
-
-    std::string preferredScene = "bistro-programmer-art.scene.json"; // "kitchen.scene.json";
-    LocalConfig::PreferredSceneOverride(preferredScene);
-
-    CommandLineOptions cmdLine;
-
-#if 1 // use a bit larger window by default if screen large enough
-    glfwInit();
-    const auto primMonitor = glfwGetPrimaryMonitor();
-    const GLFWvidmode* mode = (primMonitor!=nullptr)?glfwGetVideoMode(primMonitor):(nullptr);
-    if (mode->width > 2560 && mode->height > 1440)
-    {
-        cmdLine.width = 2560;
-        cmdLine.height = 1440;
-    }
-#endif
-    
-    if (!cmdLine.InitFromCommandLine(__argc, __argv))
-    {
-        return 1;
-    }
-
-    if (!cmdLine.scene.empty())
-    {
-        preferredScene = cmdLine.scene;
-    }
-
-    if (cmdLine.nonInteractive)
-    {
-        donut::log::EnableOutputToMessageBox(false);
-    }
-
-    if (cmdLine.debug)
-    {
-        deviceParams.enableDebugRuntime = true;
-        deviceParams.enableNvrhiValidationLayer = true;
-    }
-
-    if (cmdLine.useVulkan && std::string(g_windowTitle) == "RTX Path Tracing v1.7.0")   // temporary workaround for 1.7.0 until bug fixed - sorry
-    {
-        deviceParams.enableDebugRuntime = false;
-    }
-
-#if RTXPT_D3D_AGILITY_SDK_VERSION == 717
-        // currently broken!
-        deviceParams.enableDebugRuntime = deviceParams.enableNvrhiValidationLayer = false;
-#endif
-
-    deviceParams.backBufferWidth = cmdLine.width;
-    deviceParams.backBufferHeight = cmdLine.height;
-    deviceParams.startFullscreen = cmdLine.fullscreen;
-
-    if (cmdLine.noWindow)
-    {
-        if (!deviceManager->CreateInstance(deviceParams))
-        {
-            log::fatal("CreateDeviceAndSwapChain failed: Cannot initialize a graphics device with the requested parameters");
-            return 3;
-        }
-    }
-    else
-    {
-        if (!deviceManager->CreateWindowDeviceAndSwapChain(deviceParams, g_windowTitle))
-        {
-            log::fatal("Cannot initialize a graphics device with the requested parameters");
-            return 3;
-        }
-        HelpersRegisterActiveWindow();
-    }
-
-    if (!deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::RayTracingPipeline))
-    {
-        log::fatal("The graphics device does not support Ray Tracing Pipelines");
-        return 4;
-    }
-
-    if (!deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::RayQuery))
-    {
-        log::fatal("The graphics device does not support Ray Queries");
-        return 4;
-    }
-
-    bool NVAPI_SERSupported = deviceManager->GetDevice()->getGraphicsAPI() == nvrhi::GraphicsAPI::D3D12 && deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::ShaderExecutionReordering);
-    
-    {
-        SampleUIData& uiData = g_sampleUIData;
-        Sample example(deviceManager, cmdLine, uiData);
-        SampleUI gui(deviceManager, example, uiData, NVAPI_SERSupported);
-
-        if (example.Init(preferredScene))
-        {
-            if (!cmdLine.noWindow)
-                gui.Init( example.GetShaderFactory( ) );
-
-            LocalConfig::PostAppInit(example, uiData);
-
-            deviceManager->AddRenderPassToBack(&example);
-            if (!cmdLine.noWindow)
-                deviceManager->AddRenderPassToBack(&gui);
-            deviceManager->RunMessageLoop();
-            if (!cmdLine.noWindow)
-                deviceManager->RemoveRenderPass(&gui);
-            deviceManager->RemoveRenderPass(&example);
-        }
-    }
-
-    deviceManager->Shutdown();
-
-    delete deviceManager;
-
-    return 0;
-}
+//
+//#ifdef _WIN32__
+//int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
+//#else
+//int main(int __argc, const char** __argv)
+//#endif
+//{
+//    // Override Donut callback
+//    g_DonutDefaultCallback = donut::log::GetCallback();
+//    donut::log::SetCallback(SampleLogCallback);
+//
+//    nvrhi::GraphicsAPI api = nvrhi::GraphicsAPI::D3D12;// app::GetGraphicsAPIFromCommandLine(__argc, __argv);
+//    app::DeviceManager* deviceManager = app::DeviceManager::Create(api);
+//
+//    app::DeviceCreationParameters deviceParams;
+//    deviceParams.backBufferWidth = 0;   // initialized from CmdLine
+//    deviceParams.backBufferHeight = 0;  // initialized from CmdLine
+//    deviceParams.swapChainSampleCount = 1;
+//    deviceParams.swapChainBufferCount = c_swapchainCount;
+//    deviceParams.startFullscreen = false;
+//    deviceParams.startBorderless = false;
+//    deviceParams.vsyncEnabled = true;
+//    deviceParams.enableRayTracingExtensions = true;
+//#if DONUT_WITH_DX12
+//#if defined(RTXPT_D3D_AGILITY_SDK_VERSION)
+//    deviceParams.featureLevel = D3D_FEATURE_LEVEL_12_2;
+//    static const UUID D3D12ExperimentalShaderModels = { 0x76f5573e, 0xf13a, 0x40f5, {0xb2, 0x97, 0x81, 0xce, 0x9e, 0x18, 0x93, 0x3f} };
+//    static const UUID D3D12StateObjectsExperiment = { 0x398a7fd6, 0xa15a, 0x42c1, {0x96, 0x05, 0x4b, 0xd9, 0x99, 0x9a, 0x61, 0xaf} };
+//    static const UUID D3D12RaytracingExperiment = { 0xb56e238b, 0xe886, 0x46d8, {0x9b, 0xe1, 0x34, 0x10, 0x30, 0x31, 0x45, 0x09} };
+//    UUID Features[] = { D3D12ExperimentalShaderModels }; //, D3D12StateObjectsExperiment }; //, D3D12RaytracingExperiment };
+//    HRESULT ok = D3D12EnableExperimentalFeatures(_countof(Features), Features, nullptr, nullptr);
+//#else
+//    deviceParams.featureLevel = D3D_FEATURE_LEVEL_12_1;
+//#endif
+//#endif
+//#if defined(_DEBUG)
+//    deviceParams.enableDebugRuntime = true;
+//    deviceParams.enableWarningsAsErrors = true;
+//    deviceParams.enableNvrhiValidationLayer = true;
+//    deviceParams.enableGPUValidation = false;       // <- this severely impact performance but is good to enable from time to time
+//#endif
+//    deviceParams.supportExplicitDisplayScaling = true;
+//
+//#if DONUT_WITH_STREAMLINE
+//    deviceParams.checkStreamlineSignature = true;   // <- Set to false if you're using a local build of streamline
+//    deviceParams.streamlineAppId = 231313132;
+//#if defined(_DEBUG)
+//    deviceParams.enableStreamlineLog = true;
+//#endif
+//#endif
+//
+//#if DONUT_WITH_VULKAN
+//    deviceParams.requiredVulkanDeviceExtensions.push_back("VK_KHR_buffer_device_address");
+//    deviceParams.requiredVulkanDeviceExtensions.push_back("VK_KHR_format_feature_flags2");
+//
+//    // Attachment 0 not written by fragment shader; undefined values will be written to attachment (OMM baker)
+//    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x0000000023e43bb7);
+//
+//    // vertex shader writes to output location 0.0 which is not consumed by fragment shader (OMM baker)
+//    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x000000000609a13b);
+//
+//    // vkCmdPipelineBarrier2(): pDependencyInfo.pBufferMemoryBarriers[0].dstAccessMask bit VK_ACCESS_SHADER_READ_BIT
+//    // is not supported by stage mask (Unhandled VkPipelineStageFlagBits)
+//    // Vulkan validation layer not supporting OMM?
+//    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x00000000591f70f2);
+//
+//    // vkCmdPipelineBarrier2(): pDependencyInfo->pBufferMemoryBarriers[0].dstAccessMask(VK_ACCESS_SHADER_READ_BIT) is not supported by stage mask(VK_PIPELINE_STAGE_2_MICROMAP_BUILD_BIT_EXT)
+//    // Vulkan Validaiotn layer not supporting OMM bug
+//    deviceParams.ignoredVulkanValidationMessageLocations.push_back(0x000000005e6e827d);
+//#endif
+//
+//    deviceParams.enablePerMonitorDPI = true;
+//
+//    std::string preferredScene = "bistro-programmer-art.scene.json"; // "kitchen.scene.json";
+//    LocalConfig::PreferredSceneOverride(preferredScene);
+//
+//    CommandLineOptions cmdLine;
+//
+//#if 1 // use a bit larger window by default if screen large enough
+//    glfwInit();
+//    const auto primMonitor = glfwGetPrimaryMonitor();
+//    const GLFWvidmode* mode = (primMonitor!=nullptr)?glfwGetVideoMode(primMonitor):(nullptr);
+//    if (mode->width > 2560 && mode->height > 1440)
+//    {
+//        cmdLine.width = 2560;
+//        cmdLine.height = 1440;
+//    }
+//#endif
+//    
+//    //if (!cmdLine.InitFromCommandLine(__argc, __argv))
+//    //{
+//    //    return 1;
+//    //}
+//
+//    if (!cmdLine.scene.empty())
+//    {
+//        preferredScene = cmdLine.scene;
+//    }
+//
+//    if (cmdLine.nonInteractive)
+//    {
+//        donut::log::EnableOutputToMessageBox(false);
+//    }
+//
+//    if (cmdLine.debug)
+//    {
+//        deviceParams.enableDebugRuntime = true;
+//        deviceParams.enableNvrhiValidationLayer = true;
+//    }
+//
+//    if (cmdLine.useVulkan && std::string(g_windowTitle) == "RTX Path Tracing v1.7.0")   // temporary workaround for 1.7.0 until bug fixed - sorry
+//    {
+//        deviceParams.enableDebugRuntime = false;
+//    }
+//
+//#if RTXPT_D3D_AGILITY_SDK_VERSION == 717
+//        // currently broken!
+//        deviceParams.enableDebugRuntime = deviceParams.enableNvrhiValidationLayer = false;
+//#endif
+//
+//    deviceParams.backBufferWidth = cmdLine.width;
+//    deviceParams.backBufferHeight = cmdLine.height;
+//    deviceParams.startFullscreen = cmdLine.fullscreen;
+//
+//    if (cmdLine.noWindow)
+//    {
+//        if (!deviceManager->CreateInstance(deviceParams))
+//        {
+//            log::fatal("CreateDeviceAndSwapChain failed: Cannot initialize a graphics device with the requested parameters");
+//            return 3;
+//        }
+//    }
+//    else
+//    {
+//        if (!deviceManager->CreateWindowDeviceAndSwapChain(deviceParams, g_windowTitle))
+//        {
+//            log::fatal("Cannot initialize a graphics device with the requested parameters");
+//            return 3;
+//        }
+//        HelpersRegisterActiveWindow();
+//    }
+//
+//    if (!deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::RayTracingPipeline))
+//    {
+//        log::fatal("The graphics device does not support Ray Tracing Pipelines");
+//        return 4;
+//    }
+//
+//    if (!deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::RayQuery))
+//    {
+//        log::fatal("The graphics device does not support Ray Queries");
+//        return 4;
+//    }
+//
+//    bool NVAPI_SERSupported = deviceManager->GetDevice()->getGraphicsAPI() == nvrhi::GraphicsAPI::D3D12 && deviceManager->GetDevice()->queryFeatureSupport(nvrhi::Feature::ShaderExecutionReordering);
+//    
+//    {
+//        SampleUIData& uiData = g_sampleUIData;
+//        Sample example(deviceManager, cmdLine, uiData);
+//        SampleUI gui(deviceManager, example, uiData, NVAPI_SERSupported);
+//
+//        if (example.Init(preferredScene))
+//        {
+//            if (!cmdLine.noWindow)
+//                gui.Init( example.GetShaderFactory( ) );
+//
+//            LocalConfig::PostAppInit(example, uiData);
+//
+//            deviceManager->AddRenderPassToBack(&example);
+//            if (!cmdLine.noWindow)
+//                deviceManager->AddRenderPassToBack(&gui);
+//            deviceManager->RunMessageLoop();
+//            if (!cmdLine.noWindow)
+//                deviceManager->RemoveRenderPass(&gui);
+//            deviceManager->RemoveRenderPass(&example);
+//        }
+//    }
+//
+//    deviceManager->Shutdown();
+//
+//    delete deviceManager;
+//
+//    return 0;
+//}

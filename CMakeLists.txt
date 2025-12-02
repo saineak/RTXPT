@@ -22,7 +22,7 @@ set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 
 if (MSVC)
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+	#set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 	# Workaround for a Microsoft "fix" to std::mutex that happened in VS2022 v17.10.
 	# Using std::mutex with a DLL version of MSVCRT that is older than that VS version will lead to a crash.
@@ -39,6 +39,10 @@ if (MSVC)
     set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /DEBUG" CACHE STRING "" FORCE)
     set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG" CACHE STRING "" FORCE)
 endif()
+
+# 使用dll版本nvrhi， 但是不知道为什么还是会出现nvrhi_d3d12.lib需要手动删除一下，非常讨厌
+# 已经找到是RTXPT\External\Omm\libraries\omm-gpu-nvrhi\CMakeLists.txt里添加上的，已经修改去掉
+option(NVRHI_BUILD_SHARED ON)
 
 # we can't run with DX11
 option(DONUT_WITH_DX11 OFF)
@@ -142,7 +146,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_RUNTIME_OUTPUT_DIRECT
 set(DONUT_SHADERS_OUTPUT_DIR "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/ShaderPrecompiled/framework")
 option(DONUT_WITH_LZ4 "Include LZ4" OFF)
 
-add_subdirectory("External")
+add_subdirectory("External") 
+add_subdirectory("Test/API_Test")
 
 if (NVRHI_WITH_VULKAN OR NVRHI_WITH_DX12)
 	add_subdirectory(Rtxpt)
@@ -160,3 +165,5 @@ endif()
 #FetchContent_Declare(assets_download  GIT_REPOSITORY ${RTXPT_ASSETS_FETCH_URL}  GIT_TAG ${RTXPT_ASSETS_FETCH_TAG}  SOURCE_DIR ${RTXPT_ASSETS_FETCH_DIR}  GIT_PROGRESS TRUE)
 #FetchContent_MakeAvailable(assets_download)
 #----------------------------------------------------------------------------------------------------------------------
+
+
