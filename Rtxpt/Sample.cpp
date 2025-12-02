@@ -1204,16 +1204,18 @@ void Sample::CreateRenderPasses( bool& exposureResetRequired, nvrhi::CommandList
 
     if (!CreatePTPipeline(*m_shaderFactory))
         { assert(false); }
-
-    if (m_envMapBaker == nullptr || m_lightsBaker == nullptr)
-    {
-        m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
-        m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
-    }
+     
+    //内存泄漏点!
+    //if (m_envMapBaker == nullptr || m_lightsBaker == nullptr)
+    //{
+    //    m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
+    //    m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
+    //}
+    m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
+    m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
 
     m_envMapBaker->CreateRenderPasses(m_shaderDebug); 
     m_lightsBaker->CreateRenderPasses(m_bindlessLayout, m_CommonPasses, m_shaderDebug, screenResolution);
-  
  
 #if 0 // enable if needed
     if (m_gpuSort == nullptr)

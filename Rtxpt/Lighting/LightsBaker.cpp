@@ -292,6 +292,9 @@ void LightsBaker::CreateRenderPasses(nvrhi::IBindingLayout* bindlessLayout, std:
         m_framesFromLastReadbackCopy = -1;
     }
 
+	//内存泄漏可疑点，调试发现主要是在这里增加的内存
+    //while (((GetAsyncKeyState('F') & 0x8000) ? 1 : 0)) {}
+
     assert(renderResolution.x > 0 && renderResolution.y > 0);
     if (m_NEE_AT_FeedbackTotalWeight == nullptr || m_NEE_AT_FeedbackTotalWeight->getDesc().width != renderResolution.x || m_NEE_AT_FeedbackTotalWeight->getDesc().height != renderResolution.y)
     {
