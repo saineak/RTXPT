@@ -18,7 +18,7 @@
 [submodule "External/donut"]
 	path = External/Donut
 	url = https://github.com/saineak/Donut.git
-	branch = main
+	branch = modify
 [submodule "Assets"]
 	path = Assets
 	url = https://github.com/NVIDIA-RTX/RTXPT-Assets.git
