@@ -2,8 +2,7 @@
 
 using namespace rtxpt;
 
-
-
+ 
 #include <Windows.h>
 #include <d3d12.h> 
 #include <dxgi1_5.h> 
@@ -95,12 +94,10 @@ int main() {
 	while (!ins.IsShouldExit())
 	{
       //  ins.UpdateWindowInfo(1.5, true, true);
-        ins.BeginTick();
-		ins.Tick();
+        ins.BeginTick(); 
         ins.Render();
         ins.EndTick();
 	}
-
-
+ 
 	return 0;
 }

@@ -93,10 +93,11 @@ RtxApplication::RtxApplication() {
 }
 
 RtxApplication::~RtxApplication() {
-    if (impl->gui) impl->device_manager->RemoveRenderPass(impl->gui);
-    impl->device_manager->RemoveRenderPass(impl->sample);
-
     impl->device_manager->GetDevice()->waitForIdle();
+
+    if (impl->gui) impl->device_manager->RemoveRenderPass(impl->gui);
+    if (impl->sample) impl->device_manager->RemoveRenderPass(impl->sample);
+
 	//顺序非常重要，要先删除sample和gui才能调用Shutdown！
     delete impl->sample;
     delete impl->gui;
@@ -109,11 +110,7 @@ void RtxApplication::SetExecutablePath(const char* path) {
     app::SetDirectoryWithExecutable(path);
 }
   
-int RtxApplication::Init(nvrhi::IDevice* device) {
-    //initialize();
-
-    //device = NV;
-
+int RtxApplication::Init(nvrhi::IDevice* device) { 
     char currentDir[MAX_PATH];
 	GetCurrentDirectory(MAX_PATH, currentDir);
 
@@ -286,7 +283,7 @@ int RtxApplication::Init(nvrhi::IDevice* device) {
     else {
         return 5;
     }
-
+ 
     return 0;
 }
 
@@ -324,10 +321,6 @@ void rtxpt::RtxApplication::SetFramebuffer(nvrhi::IFramebuffer* framebuffer) {
 
 void rtxpt::RtxApplication::BeginTick() {
     impl->device_manager->BeginTick();
-}
-
-void RtxApplication::Tick() {
-    impl->device_manager->Tick();
 }
 
 void RtxApplication::Render() {

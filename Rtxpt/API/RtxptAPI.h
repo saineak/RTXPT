@@ -29,9 +29,9 @@ namespace rtxpt {
 		void MouseScrollUpdate(double xoffset, double yoffset);
  
 		void BeginTick();
-		void Tick();
 		void Render();
 		void EndTick();
+
 		bool IsShouldExit();
 
 		void SetFramebuffer(nvrhi::IFramebuffer* framebuffer);
