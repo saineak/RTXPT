@@ -120,6 +120,25 @@ add_definitions(-DRTXPT_EXPORTS)
 #add_executable(${project} SHARED WIN32 ${sources})
 add_library(${project} SHARED ${sources})
 
+#为debug版本增加_d后缀
+set_target_properties(${project} PROPERTIES
+    DEBUG_POSTFIX "_d"            # 调试版本加 _d 后缀
+    RELEASE_POSTFIX ""
+)
+set_target_properties(nvrhi PROPERTIES
+    DEBUG_POSTFIX "_d"       
+    RELEASE_POSTFIX ""
+)
+set_target_properties(omm-lib PROPERTIES
+    DEBUG_POSTFIX "_d"       
+    RELEASE_POSTFIX ""
+)
+set_target_properties(NRD PROPERTIES
+    DEBUG_POSTFIX "_d"       
+    RELEASE_POSTFIX ""
+)
+
+
 add_dependencies(${project} rtxpt_shaders nrd_shaders omm_shaders ShaderDynamicAssets ShaderDynamicAssets_CopyAlways)
 
 target_link_libraries(${project} cxxopts donut_render donut_app donut_engine NRD Rtxdi omm-lib omm-gpu-nvrhi)

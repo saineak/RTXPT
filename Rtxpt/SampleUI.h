@@ -296,6 +296,8 @@ class SampleUI : public donut::app::ImGui_Renderer
 public:
     SampleUI(donut::app::DeviceManager* deviceManager, class Sample & app, SampleUIData& ui, bool NVAPI_SERSupported);
     virtual ~SampleUI();
+    SampleUIData& GetData() { return m_ui; }
+
 protected:
     virtual void buildUI(void) override;
 private:

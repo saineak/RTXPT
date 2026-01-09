@@ -188,6 +188,11 @@ void PTPipelineVariant::UpdateStart(std::filesystem::file_time_type lastModified
         return;
     }
 
+    //增加了判断宏有没有变化，没变换就不重新编译了
+    std::string old_ms;
+    std::string new_ms;
+    for (auto i : m_combinedMacros)  old_ms += i.name + i.definition;
+
     m_combinedMacros.clear(); m_combinedMacros.reserve( m_macros.size() + baker->GetMacros().size() );
     for (auto& macro : m_macros)
         m_combinedMacros.push_back(macro);
@@ -206,7 +211,11 @@ void PTPipelineVariant::UpdateStart(std::filesystem::file_time_type lastModified
     }
     assert(foundExportAnyHitDependency); // any changes in the way USE_NVAPI_HIT_OBJECT_EXTENSION is used?
 
-    CompileIfNeededPrepare(lastModifiedSourceCode);
+    for (auto i : m_combinedMacros)  new_ms += i.name + i.definition;
+
+    if (old_ms != new_ms) {
+        CompileIfNeededPrepare(lastModifiedSourceCode);
+    }
 }
 
 void PTPipelineVariant::UpdateFinalize()

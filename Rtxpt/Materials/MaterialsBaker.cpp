@@ -812,19 +812,24 @@ void MaterialsBaker::CreateRenderPassesAndLoadMaterials(nvrhi::IBindingLayout* b
     {
         if( texture.Loaded == nullptr ) return;
         
-        assert( texture.LocalPath != "" );
-    
-        auto existing = m_textures.find( texture.LocalPath.generic_string() );
+        //assert( texture.LocalPath != "" );
+        if (texture.LocalPath != "") { //我的自定义贴图没有path信息，去掉上面的判断应该没有影响，m_textures只见到是在ui上统计一下未使用的贴图数量的
+            auto existing = m_textures.find(texture.LocalPath.generic_string());
 
-        if (existing != m_textures.end())
-        {
-            if( existing->second.NormalMap != texture.NormalMap )
-            { donut::log::warning("Texture with path '%s' is used as a NormalMap and not a NormalMap - this is not supported, expect errors.", texture.LocalPath.string().c_str()); assert( false ); }
-            if( existing->second.sRGB != texture.sRGB )
-            { donut::log::warning("Texture with path '%s' is marked as both sRGB and not sRGB in different places - this is not supported, expect errors.", texture.LocalPath.string().c_str()); assert( false ); }
+            if (existing != m_textures.end())
+            {
+                if (existing->second.NormalMap != texture.NormalMap)
+                {
+                    donut::log::warning("Texture with path '%s' is used as a NormalMap and not a NormalMap - this is not supported, expect errors.", texture.LocalPath.string().c_str()); assert(false);
+                }
+                if (existing->second.sRGB != texture.sRGB)
+                {
+                    donut::log::warning("Texture with path '%s' is marked as both sRGB and not sRGB in different places - this is not supported, expect errors.", texture.LocalPath.string().c_str()); assert(false);
+                }
+            }
+            else
+                m_textures.insert(std::make_pair(texture.LocalPath.generic_string(), texture));
         }
-        else
-            m_textures.insert( std::make_pair(texture.LocalPath.generic_string(), texture) );
     };
     for (auto& materialPT : m_materials)
     {
@@ -891,6 +896,8 @@ void MaterialsBaker::Update(nvrhi::ICommandList* commandList, const std::shared_
     bool needsUpload = false;
     for (auto& materialPT : m_materials)
     {
+        if (materialPT->Name == "WTF" && materialPT->GPUDataDirty)
+            printf("fgjjtj");
         if (materialPT->UseDonutEmissiveIntensity && materialPT->DonutCounterpart != nullptr && materialPT->EmissiveIntensity != materialPT->DonutCounterpart->emissiveIntensity)
         {
             materialPT->EmissiveIntensity = materialPT->DonutCounterpart->emissiveIntensity;

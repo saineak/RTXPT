@@ -435,7 +435,7 @@ void Sample::UpdateCameraFromScene( const std::shared_ptr<donut::engine::Perspec
         m_ui.ToneMappingParams.exposureValueMax = sceneCameraEx->exposureValueMax.value_or(defaults.exposureValueMax);
     }
 }
-
+ 
 void Sample::UpdateViews( nvrhi::IFramebuffer* framebuffer )
 {
     // we currently use TAA for jitter even when it's not used itself
@@ -445,7 +445,10 @@ void Sample::UpdateViews( nvrhi::IFramebuffer* framebuffer )
     nvrhi::Viewport windowViewport(float(m_renderSize.x), float(m_renderSize.y));
     m_view->SetViewport(windowViewport);
     float outputAspectRatio = m_displayAspectRatio; //windowViewport.width() / windowViewport.height();    // render and display outputs might not match in case of lower DLSS/etc resolution rounding!
-    m_view->SetMatrices(m_camera.GetWorldToViewMatrix(), perspProjD3DStyleReverse(m_cameraVerticalFOV, outputAspectRatio, m_cameraZNear));
+  
+    m_view->SetMatrices(m_camera.GetWorldToViewMatrix(), 
+                        m_useCustormProjMatrix? m_custormProjMatrix : perspProjD3DStyleReverse(m_cameraVerticalFOV, outputAspectRatio, m_cameraZNear));
+
     m_view->SetPixelOffset(ComputeCameraJitter(m_sampleIndex));
     m_view->UpdateCache();
     if ((m_frameIndex & 0xFFFFFFFF) == 0)
@@ -638,7 +641,60 @@ bool Sample::KeyboardUpdate(int key, int scancode, int action, int mods)
          GetDeviceManager()->GetStreamline().ReflexTriggerPcPing(GetFrameIndex());
     }
 #endif 
+
+
+    //if (key == GLFW_KEY_F) { 
+    //    m_scene->TestLoad("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/Models/living_room/living_room.gltf");
+    //     
+    //    m_ui.ShaderReloadRequested = true;
+    //    m_ui.AccelerationStructRebuildRequested = true;
+    //    m_subInstanceCount = 0;
+
+
+    //    m_scene->FinishedLoading(GetFrameIndex());
+
+    //    if (m_materialsBaker != nullptr) m_materialsBaker->SceneReloaded();
+    //    if (m_envMapBaker != nullptr) m_envMapBaker->SceneReloaded();
+    //    if (m_lightsBaker != nullptr) m_lightsBaker->SceneReloaded();
+    //    if (m_ommBaker != nullptr) m_ommBaker->SceneLoaded(*m_scene);
+
+    //}
+
     return true;
+}
+
+void Sample::SetEnvMapOverrideTexture(std::shared_ptr<donut::engine::TextureData> value) {
+    m_envMapOverrideTexture = value;  
+}
+
+void Sample::Refresh() {
+    m_lights.clear();
+
+    // Find lights; do this before special cases to avoid duplicates
+    for (auto light : m_scene->GetSceneGraph()->GetLights())
+    {
+        m_lights.push_back(light);
+    }
+
+    // clean up invisible lights / markers because they slow things down
+    for (int i = (int)m_lights.size() - 1; i >= 0; i--)
+    {
+        LightConstants lc;
+        m_lights[i]->FillLightConstants(lc);
+        if (length(lc.color * lc.intensity) <= 1e-7f)
+            m_lights.erase(m_lights.begin() + i);
+    }
+ 
+    m_ui.ShaderReloadRequested = true;
+    m_ui.AccelerationStructRebuildRequested = true;
+    m_subInstanceCount = 0;
+
+    m_scene->FinishedLoading(GetFrameIndex());
+
+    if (m_materialsBaker != nullptr) m_materialsBaker->SceneReloaded();
+    if (m_envMapBaker != nullptr) m_envMapBaker->SceneReloaded();
+    if (m_lightsBaker != nullptr) m_lightsBaker->SceneReloaded();
+    if (m_ommBaker != nullptr) m_ommBaker->SceneLoaded(*m_scene);
 }
 
 bool Sample::MousePosUpdate(double xpos, double ypos)
@@ -889,7 +945,7 @@ void Sample::LoadCurrentCamera()
         file >> worldPos.x >> std::ws >> worldPos.y >> std::ws >> worldPos.z; file.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         file >> worldDir.x >> std::ws >> worldDir.y >> std::ws >> worldDir.z; file.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         file >> worldUp.x  >> std::ws >> worldUp.y  >> std::ws >> worldUp.z; file.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        file.close();
+        file.close(); 
         m_camera.LookAt( worldPos, worldPos + worldDir, worldUp );
     }
 }
@@ -1207,12 +1263,10 @@ void Sample::CreateRenderPasses( bool& exposureResetRequired, nvrhi::CommandList
      
     //内存泄漏点!
     //if (m_envMapBaker == nullptr || m_lightsBaker == nullptr)
-    //{
-    //    m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
-    //    m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
-    //}
-    m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
-    m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
+    {
+        m_envMapBaker = std::make_shared<EnvMapBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_CommonPasses);
+        m_lightsBaker = std::make_shared<LightsBaker>(GetDevice(), m_TextureCache, m_shaderFactory, m_envMapBaker);
+    }
 
     m_envMapBaker->CreateRenderPasses(m_shaderDebug); 
     m_lightsBaker->CreateRenderPasses(m_bindlessLayout, m_CommonPasses, m_shaderDebug, screenResolution);
@@ -1241,8 +1295,8 @@ void Sample::PreUpdateLighting(nvrhi::CommandListHandle commandList, bool& needN
     std::string envMapActualPath = m_envMapLocalPath; 
     if (m_envMapOverride != "" && m_envMapOverride != c_EnvMapSceneDefault)
         envMapActualPath = (IsProceduralSky(m_envMapOverride.c_str()))?(m_envMapOverride):(std::string(c_EnvMapSubFolder) + "/" + m_envMapOverride);
-    
-    m_envMapBaker->PreUpdate(commandList, envMapActualPath);
+
+    m_envMapBaker->PreUpdate(commandList, envMapActualPath, m_envMapOverrideTexture);
 
     if (preUpdateCube != m_envMapBaker->GetEnvMapCube())
         needNewBindings = true;
@@ -1274,6 +1328,10 @@ void Sample::UpdateLighting(nvrhi::CommandListHandle commandList)
                 dirLightCount++;
             }
         }
+    }
+
+    if (m_envMapOverrideTexture) {
+        commandList->beginTrackingTextureState(m_envMapOverrideTexture->texture, nvrhi::AllSubresources, nvrhi::ResourceStates::ShaderResource);
     }
 
     if (m_envMapBaker->Update(commandList, EnvMapBaker::BakeSettings { .EnvMapRadianceScale = c_envMapRadianceScale }, m_sceneTime, dirLights, dirLightCount, !m_ui.RealtimeMode || !m_ui.EnableAnimations) )
@@ -1780,21 +1838,31 @@ void Sample::PostProcessPostToneMapping(nvrhi::ICommandList* commandList, const 
 //float ft = 0;
 
 void Sample::Render(nvrhi::IFramebuffer* framebuffer)
-{
+{ 
+    if (m_scene->GetSceneGraph()->GetMeshInstances().size() <= 0) return;
+    //if (!testtexture1) {
+    //    m_commandList->open();
+    //    testtexture1 = m_TextureCache->LoadTextureFromFile("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/pic5wide111.jpg", true, nullptr, m_commandList)->texture;
+    //    testtexture2 = m_TextureCache->LoadTextureFromFile("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/picture11-vert.jpg", true, nullptr, m_commandList)->texture;
+    //    m_commandList->close();
+    //    GetDevice()->executeCommandList(m_commandList);
+    //    GetDevice()->waitForIdle();
+    //}
+  // 
     //m_commandList->open();
     //for (auto i : m_scene->GetSceneGraph()->GetMaterials()) {
-    //    if (i->name == "LargePicture") {
-    //        i->emissiveColor = dm::float3(1.f, 1.f, 1.f);
+    //    //if (i->name == "LargePicture") {
+    //       // i->emissiveColor = dm::float3(1.f, 1.f, 1.f);
 
     //        i->enableEmissiveTexture = true;
     //        i->emissiveTexture = m_TextureCache->LoadTextureFromFile("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/pic5wide111.jpg", true, nullptr, m_commandList);
-    //    }
+    //    //}
     //}
     //m_commandList->close();
     //GetDevice()->executeCommandList(m_commandList);
     //GetDevice()->waitForIdle();
 
-    //if (KEY_DOWN('F') ) {
+    //if (KEY_DOWN('G') ) {
     //    ft += GetDeviceManager()->GetAverageFrameTimeSeconds();
     //    if (ft > 0.05) {
     //        ft = 0;
@@ -1802,20 +1870,27 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 
     //        for (auto& i : m_materialsBaker->m_materials) {
 
-    //            if (i->Name == "LargePicture") {
+    //           // if (i->Name == "LargePicture") {
 
     //                char buffer[10];
     //                sprintf(buffer, "%03d", testvideo_frame);
 
     //                std::string path = std::string("C:/Users/Saineak/Documents/GitHub/RTXPT/Assets/test/testvideo/frame") + std::string(buffer) + ".bmp";
+    //               
+    //                if (i->BaseTexture.Loaded) {
+    //                    i->BaseTexture.Loaded->texture = testtexture1;
 
-    //                i->EmissiveTexture.Loaded =
-    //                    m_TextureCache->LoadTextureFromFile(path, true, nullptr, m_commandList);
+    //                    i->BaseTexture.Loaded->bindlessDescriptor = 
+    //                        m_DescriptorTable->CreateDescriptorHandle(nvrhi::BindingSetItem::Texture_SRV(0, i->BaseTexture.Loaded->texture));
+    //                }
 
-    //                i->BaseTexture = i->EmissiveTexture;
+    //               //i->EmissiveTexture.Loaded =
+    //                 //   m_TextureCache->LoadTextureFromFile(path, true, nullptr, m_commandList);
+
+    //               // i->BaseTexture = i->EmissiveTexture;
 
     //                i->GPUDataDirty = true;
-    //            }
+    //            //}
     //        }
 
     //        m_commandList->close();
@@ -1956,7 +2031,7 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
  
     // this is the point where main ray tracing pipelines will actually get compiled
     m_ptPipelineBaker->Update(m_scene, (unsigned int)m_subInstanceData.size(), [this](std::vector<donut::engine::ShaderMacro> & macros){ this->FillPTPipelineGlobalMacros(macros); }, needNewPasses);
-    m_progressInitializingRenderer.Set(90);
+    m_progressInitializingRenderer.Set(20);
 
     m_commandList->open();
 
@@ -1978,7 +2053,8 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
 
         if (needNewPasses || needNewBindings || m_bindingSet == nullptr) { 
             m_shaderDebug->CreateRenderPasses(framebuffer, m_renderTargets->Depth); 
-        }
+        } 
+
 
         if (m_ui.EnableShaderDebug)
         {
@@ -2213,6 +2289,10 @@ void Sample::Render(nvrhi::IFramebuffer* framebuffer)
     for (auto i : framebuffer->getDesc().colorAttachments) {
         m_commandList->beginTrackingTextureState(i.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::ShaderResource);
         m_commandList->setTextureState(i.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::RenderTarget);
+    }
+    if (framebuffer->getDesc().depthAttachment.texture) {
+        m_commandList->beginTrackingTextureState(framebuffer->getDesc().depthAttachment.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::ShaderResource);
+        m_commandList->setTextureState(framebuffer->getDesc().depthAttachment.texture, nvrhi::AllSubresources, nvrhi::ResourceStates::RenderTarget);
     }
     m_commandList->commitBarriers();
 
@@ -2562,8 +2642,8 @@ void Sample::PostProcessAA(nvrhi::IFramebuffer* framebuffer, bool reset)
             affine3 viewReprojection = m_view->GetChildView(ViewType::PLANAR, 0)->GetInverseViewMatrix() * m_viewPrevious->GetViewMatrix();
             float4x4 reprojectionMatrix = inverse(m_view->GetProjectionMatrix(false)) * affineToHomogeneous(viewReprojection) * m_viewPrevious->GetProjectionMatrix(false);
             float outputAspectRatio = m_displayAspectRatio; //windowViewport.width() / windowViewport.height();    // render and display outputs might not match in case of lower DLSS/etc resolution rounding!
-            float4x4 projection = perspProjD3DStyleReverse(dm::radians(m_cameraVerticalFOV), outputAspectRatio, m_cameraZNear);
-
+            float4x4 projection = m_useCustormProjMatrix? m_custormProjMatrix : perspProjD3DStyleReverse(dm::radians(m_cameraVerticalFOV), outputAspectRatio, m_cameraZNear);
+ 
             //float2 jitterOffset = std::dynamic_pointer_cast<PlanarView, IView>(m_view)->GetPixelOffset();
             float2 jitterOffset = ComputeCameraJitter(m_sampleIndex);
 

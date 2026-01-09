@@ -66,7 +66,7 @@ public:
 
     void                            CreateRenderPasses(std::shared_ptr<ShaderDebug> shaderDebug);
 
-    void                            PreUpdate( nvrhi::ICommandList* commandList, std::string envMapBackgroundPath );    // use to update to figure out GetTargetCubeResolution() default cubemap resolution and needed before Update; Ignore return if not needed.
+    void                            PreUpdate( nvrhi::ICommandList* commandList, std::string envMapBackgroundPath , std::shared_ptr<donut::engine::TextureData> override);    // use to update to figure out GetTargetCubeResolution() default cubemap resolution and needed before Update; Ignore return if not needed.
     // Returns 'true' if contents changed; note: directionalLights must be transformed to Environment map local space. 
     bool                            Update( nvrhi::ICommandList * commandList, const BakeSettings & settings, double sceneTime, EMB_DirectionalLight const * directionalLights, uint directionaLightCount, bool forceInstantUpdate );
 
@@ -128,6 +128,7 @@ private:
     nvrhi::SamplerHandle            m_linearSampler;
     nvrhi::SamplerHandle            m_equiRectSampler;
 
+    std::shared_ptr<donut::engine::TextureData>    m_overrideBackgroundTexture;
     std::string                     m_sourceBackgroundPath;
     std::string                     m_loadedSourceBackgroundPath;
     std::shared_ptr<donut::engine::TextureData>    m_loadedSourceBackgroundTextureEquirect;

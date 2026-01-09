@@ -255,7 +255,7 @@ int EnvMapBaker::GetTargetCubeResolution() const
     return m_targetResolution; 
 }
 
-void EnvMapBaker::PreUpdate(nvrhi::ICommandList* commandList, std::string envMapBackgroundPath)
+void EnvMapBaker::PreUpdate(nvrhi::ICommandList* commandList, std::string envMapBackgroundPath, std::shared_ptr<donut::engine::TextureData> override)
 {
     if( m_device->getGraphicsAPI() == nvrhi::GraphicsAPI::VULKAN && m_BC6UCompressionEnabled )
     {
@@ -283,21 +283,28 @@ void EnvMapBaker::PreUpdate(nvrhi::ICommandList* commandList, std::string envMap
     m_importanceSamplingBaker->PreUpdate(m_cubemap, newBuffers);
 
     // Load static (background) environment map or procedural sky if enabled
-    if (m_sourceBackgroundPath != m_loadedSourceBackgroundPath)
+    if (m_sourceBackgroundPath != m_loadedSourceBackgroundPath || m_overrideBackgroundTexture != override)
     {
+        m_overrideBackgroundTexture = override;
         m_loadedSourceBackgroundPath = m_sourceBackgroundPath;
         UnloadSourceBackgrounds();
 
         if (!proceduralSkyEnabled)
         {
-            std::filesystem::path fullPath = GetLocalPath(c_AssetsFolder) / m_loadedSourceBackgroundPath;
-            m_textureCache->LoadTextureFromFile(fullPath, false, m_commonPasses.get(), commandList);
-            commandList->close();
-            m_device->executeCommandList(commandList);
-            m_device->waitForIdle();
-            commandList->open();
+            std::shared_ptr<TextureData> loadedTexture;
+            if (!m_overrideBackgroundTexture) {
+                std::filesystem::path fullPath = GetLocalPath(c_AssetsFolder) / m_loadedSourceBackgroundPath;
+                m_textureCache->LoadTextureFromFile(fullPath, false, m_commonPasses.get(), commandList);
+                commandList->close();
+                m_device->executeCommandList(commandList);
+                m_device->waitForIdle();
+                commandList->open();
+                loadedTexture = m_textureCache->GetLoadedTexture(fullPath);
+            }
+            else { 
+                loadedTexture = m_overrideBackgroundTexture;
+            }
 
-            std::shared_ptr<TextureData> loadedTexture = m_textureCache->GetLoadedTexture(fullPath);
             if (loadedTexture != nullptr && loadedTexture->format != nvrhi::Format::UNKNOWN)
             {
                 if (loadedTexture->arraySize == 6)

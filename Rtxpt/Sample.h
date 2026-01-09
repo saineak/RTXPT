@@ -150,6 +150,32 @@ public:
     uint2                                   GetRenderSize() const               { return m_renderSize;  } // native render resolution
     uint2                                   GetDisplaySize() const              { return m_displaySize; } // final output resolution
 
+    void SetEnvMapOverrideTexture(std::shared_ptr<donut::engine::TextureData> value);
+    void Refresh();
+
+    std::shared_ptr<donut::engine::DescriptorTableManager> GetDescriptorTable() { return m_DescriptorTable; }
+
+    void setUseCustormProjMatrix(bool value) {
+        m_useCustormProjMatrix = value;
+    }
+
+    void setCustormProjMatrix(float4x4 value) {
+        m_custormProjMatrix = value;
+    }
+
+    void SetCameraFOV(float value) {
+        m_cameraVerticalFOV = dm::radians(value);
+    }
+
+    void SetCameraZNear(float zNear) {
+        m_cameraZNear = zNear;
+	}
+
+    void SetCameraZFar(float zFar) {
+        m_cameraZFar = zFar;
+	}
+
+
 private:
     void                                    UpdateCameraFromScene( const std::shared_ptr<donut::engine::PerspectiveCamera> & sceneCamera );
     void                                    UpdateViews( nvrhi::IFramebuffer* framebuffer );
@@ -198,6 +224,7 @@ private:
     std::vector<std::filesystem::path>          m_envMapMediaList;
 
     std::string                                 m_envMapOverride;
+    std::shared_ptr<donut::engine::TextureData>  m_envMapOverrideTexture;
 
     std::shared_ptr<EnvMapBaker>                m_envMapBaker;
     EnvMapSceneParams                           m_envMapSceneParams;
@@ -231,6 +258,8 @@ private:
     dm::float3                                  m_lastCamDir = { 0,0,0 };
     dm::float3                                  m_lastCamUp = { 0,0,0 };
 
+	float4x4 m_custormProjMatrix = float4x4::identity();
+    bool m_useCustormProjMatrix = false;
 
     std::chrono::high_resolution_clock::time_point m_benchStart = std::chrono::high_resolution_clock::now();
     std::chrono::high_resolution_clock::time_point m_benchLast = std::chrono::high_resolution_clock::now();
