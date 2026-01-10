@@ -275,13 +275,18 @@ namespace rtxpt {
     class RTXPT_API Scene {
     public:
         Scene();
+ 
+        void AddEntity(std::shared_ptr<Entity> entity);
+        void RemoveEntity(std::shared_ptr<Entity> entity); 
+        void Refresh();
+    };
 
+    class RTXPT_API Renderer {
+    public: 
         Vector3F GetCameraPosition();
 
-        void SetCameraPosition(Vector3F value); 
-        void SetCameraRotation(float roll, float pitch, float yaw);
-        void SetCameraFixRotation(float roll, float pitch, float yaw);
-        void SetCameraFOV(float value);
+        void SetCustormProjMatrix(const Matrix4x4& value, bool enabled = true);
+        void SetCustormViewMatrix(const Matrix4x4& value, bool enabled = true);
 
         struct RTXPT_API _EnvironmentMap {
             void SetTexture(nvrhi::TextureHandle value);
@@ -291,13 +296,14 @@ namespace rtxpt {
             void Enabled(bool enabled);  
         } EnvironmentMap;
 
-        void SetCustormProjMatrix(const Matrix4x4& value, bool enabled = true);
-        void SetCustormViewMatrix(const Matrix4x4& value, bool enabled = true);
+        void SetCameraPosition(Vector3F value); 
+        void SetCameraRotation(float roll, float pitch, float yaw);
+        void SetCameraFixRotation(float roll, float pitch, float yaw);
+        void SetCameraFOV(float value);
 
-        void AddEntity(std::shared_ptr<Entity> entity);
-        void RemoveEntity(std::shared_ptr<Entity> entity);
+        void SetFramebuffer(nvrhi::IFramebuffer* framebuffer);
+        void Render();
 
-        void Refresh();
     };
 
 	class RtxApplicationImpl;
@@ -308,7 +314,10 @@ namespace rtxpt {
 
 		void SetExecutablePath(const char* path);
 
-		int Init(std::string scene, nvrhi::IDevice* device = nullptr);
+        void Streamline_InitializePreDevice();
+        void Streamline_InitializeDeviceDX(nvrhi::IDevice* device);
+
+		int Init(std::string scene);
 		
 		void UpdateWindowInfo(float dpi, bool visible, bool focus);
 		void KeyboardUpdate(int key, int scancode, int action, int mods);
@@ -318,13 +327,11 @@ namespace rtxpt {
 		void MouseScrollUpdate(double xoffset, double yoffset);
         
 		void BeginTick();
-		void Render();
 		void EndTick();
 
 		bool IsShouldExit();
-
-		void SetFramebuffer(nvrhi::IFramebuffer* framebuffer);
-
+ 
+        Renderer* GetRenderer();
         Scene* GetScene();
 
         nvrhi::IDevice* GetDevice();
@@ -334,8 +341,10 @@ namespace rtxpt {
     private:
 
 		RtxApplicationImpl* impl = nullptr;
+
         friend Material;
         friend Scene;
+        friend Renderer;
 	};
 
 }

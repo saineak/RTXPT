@@ -81,12 +81,14 @@ static std::shared_ptr<ExtendedSceneTypeFactory> g_ExtendedSceneTypeFactory = st
 namespace rtxpt {
     class RtxApplicationImpl {
 	public:
+        rtxpt::Renderer renderer;
         rtxpt::Scene scene;
         app::DeviceManager* device_manager = nullptr; 
         Sample* sample = nullptr; 
         SampleUI* gui = nullptr; 
          
         CommandLineOptions cmdline;
+        nvrhi::IDevice* device = nullptr; 
     };
 
     class MeshImpl {
@@ -248,8 +250,31 @@ RtxApplication::~RtxApplication() {
 void RtxApplication::SetExecutablePath(const char* path) {
     app::SetDirectoryWithExecutable(path);
 }
-  
-int RtxApplication::Init(std::string scene, nvrhi::IDevice* device) {
+
+#define StreamlineAppId 231313132
+#define CheckStreamlineSignature true
+
+#if defined(_DEBUG)
+#define EnableStreamlineLog true
+#else
+#define EnableStreamlineLog false
+#endif
+
+void RtxApplication::Streamline_InitializePreDevice() {
+    DeviceManager::Streamline_InitializePreDevice(nvrhi::GraphicsAPI::D3D12, StreamlineAppId, CheckStreamlineSignature, EnableStreamlineLog);
+
+    //Streamline使用了奇怪的hock方式拦截dll，这里是为了保证诱使dxgi.dll被正常hock
+    nvrhi::RefCountPtr<IDXGIFactory> factory;
+    CreateDXGIFactory(IID_PPV_ARGS(&factory)); 
+}
+
+void RtxApplication::Streamline_InitializeDeviceDX(nvrhi::IDevice* device) {
+    DeviceManager::Streamline_SetD3DDevice(device->getNativeObject(nvrhi::ObjectTypes::D3D12_Device));
+    DeviceManager::Streamline_InitializeDeviceDX(device);
+    impl->device = device; 
+}
+
+int RtxApplication::Init(std::string scene) {
     char currentDir[MAX_PATH];
 	GetCurrentDirectory(MAX_PATH, currentDir);
 
@@ -258,15 +283,14 @@ int RtxApplication::Init(std::string scene, nvrhi::IDevice* device) {
     g_DonutDefaultCallback = donut::log::GetCallback();
     donut::log::SetCallback(SampleLogCallback);
 
-    // app::GetGraphicsAPIFromCommandLine(__argc, __argv);
-
-    if (device) {
-        impl->device_manager = new DeviceManager_API_DX12(device);
+    if (impl->device) {
+        impl->device_manager = new DeviceManager_API_DX12(impl->device);
     }
     else {
         impl->device_manager = app::DeviceManager::Create(nvrhi::GraphicsAPI::D3D12);
     }
-
+    // app::GetGraphicsAPIFromCommandLine(__argc, __argv);
+ 
     app::DeviceCreationParameters deviceParams;
     deviceParams.backBufferWidth = 0;   // initialized from CmdLine
     deviceParams.backBufferHeight = 0;  // initialized from CmdLine
@@ -297,10 +321,10 @@ int RtxApplication::Init(std::string scene, nvrhi::IDevice* device) {
     deviceParams.supportExplicitDisplayScaling = true;
 
 #if DONUT_WITH_STREAMLINE
-    deviceParams.checkStreamlineSignature = true;   // <- Set to false if you're using a local build of streamline
-    deviceParams.streamlineAppId = 231313132;
+    deviceParams.checkStreamlineSignature = CheckStreamlineSignature;   // <- Set to false if you're using a local build of streamline
+    deviceParams.streamlineAppId = StreamlineAppId;
 #if defined(_DEBUG)
-    deviceParams.enableStreamlineLog = true;
+    deviceParams.enableStreamlineLog = EnableStreamlineLog;
 #endif
 #endif
 
@@ -377,7 +401,7 @@ int RtxApplication::Init(std::string scene, nvrhi::IDevice* device) {
     deviceParams.backBufferHeight = cmdLine.height;
     deviceParams.startFullscreen = cmdLine.fullscreen;
 
-    if (cmdLine.noWindow || device)
+    if (cmdLine.noWindow || impl->device)
     {
         if (!impl->device_manager->CreateHeadlessDevice(deviceParams))
         {
@@ -454,41 +478,45 @@ bool RtxApplication::IsShouldExit() {
     return impl->device_manager->IsShouldExit();
 }
 
-void rtxpt::RtxApplication::SetFramebuffer(nvrhi::IFramebuffer* framebuffer) {
-    impl->device_manager->SetFramebuffer(framebuffer);
+void rtxpt::Renderer::SetFramebuffer(nvrhi::IFramebuffer* framebuffer) { 
+    RtxApplication::Instance->impl->device_manager->SetFramebuffer(framebuffer);
+}
+
+rtxpt::Renderer* rtxpt::RtxApplication::GetRenderer() {
+    return &impl->renderer; 
 }
 
 rtxpt::Scene* rtxpt::RtxApplication::GetScene() {
     return &impl->scene; 
 }
 
-rtxpt::Vector3F rtxpt::Scene::GetCameraPosition() {
+rtxpt::Vector3F rtxpt::Renderer::GetCameraPosition() {
     Sample* sample = RtxApplication::Instance->impl->sample;
     auto p = sample->GetCurrentCamera().GetPosition();
     return rtxpt::Vector3F(p.x, p.y, p.z);
 }
 
-void rtxpt::Scene::SetCameraPosition(Vector3F value) {
+void rtxpt::Renderer::SetCameraPosition(Vector3F value) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     const_cast<donut::app::FirstPersonCamera*>(&sample->GetCurrentCamera())->SetPosition({ value.x,value.y,value.z });
 }
 
-void rtxpt::Scene::SetCameraRotation(float roll, float pitch, float yaw) {
+void rtxpt::Renderer::SetCameraRotation(float roll, float pitch, float yaw) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     const_cast<donut::app::FirstPersonCamera*>(&sample->GetCurrentCamera())->SetRotation(roll, pitch, yaw);
 }
 
-void rtxpt::Scene::SetCameraFixRotation(float roll, float pitch, float yaw) {
+void rtxpt::Renderer::SetCameraFixRotation(float roll, float pitch, float yaw) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     const_cast<donut::app::FirstPersonCamera*>(&sample->GetCurrentCamera())->SetFixRotation(roll, pitch, yaw);
 }
 
-void rtxpt::Scene::SetCameraFOV(float value) {
+void rtxpt::Renderer::SetCameraFOV(float value) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     sample->SetCameraFOV(value);
 }
 
-void rtxpt::Scene::SetCustormProjMatrix(const Matrix4x4& value, bool enabled) {
+void rtxpt::Renderer::SetCustormProjMatrix(const Matrix4x4& value, bool enabled) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     float4x4 cv = float4x4(
         &value.data[0][0],
@@ -501,7 +529,7 @@ void rtxpt::Scene::SetCustormProjMatrix(const Matrix4x4& value, bool enabled) {
     sample->setUseCustormProjMatrix(enabled);
 }
 
-void rtxpt::Scene::SetCustormViewMatrix(const Matrix4x4& value, bool enabled) {
+void rtxpt::Renderer::SetCustormViewMatrix(const Matrix4x4& value, bool enabled) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     donut::app::FirstPersonCamera* cam = const_cast<donut::app::FirstPersonCamera*>(&sample->GetCurrentCamera());
     affine3 cv = affine3(
@@ -578,7 +606,7 @@ void rtxpt::Scene::Refresh() {
     sample->Refresh();
 }
 
-void rtxpt::Scene::_EnvironmentMap::SetTexture(nvrhi::TextureHandle value) {
+void rtxpt::Renderer::_EnvironmentMap::SetTexture(nvrhi::TextureHandle value) {
     Sample* sample = RtxApplication::Instance->impl->sample;
     std::shared_ptr<TextureData> texture = std::make_shared<TextureData>();
     texture->texture = value;
@@ -588,23 +616,23 @@ void rtxpt::Scene::_EnvironmentMap::SetTexture(nvrhi::TextureHandle value) {
     sample->SetEnvMapOverrideTexture(texture);
 }
 
-void rtxpt::Scene::_EnvironmentMap::SetTintColor(ColorF value) {
+void rtxpt::Renderer::_EnvironmentMap::SetTintColor(ColorF value) {
     g_sampleUIData.EnvironmentMapParams.TintColor.x = value.r;
     g_sampleUIData.EnvironmentMapParams.TintColor.y = value.g;
     g_sampleUIData.EnvironmentMapParams.TintColor.z = value.b; 
 }
 
-void rtxpt::Scene::_EnvironmentMap::SetIntensity(float value) {
+void rtxpt::Renderer::_EnvironmentMap::SetIntensity(float value) {
     g_sampleUIData.EnvironmentMapParams.Intensity = value;
 }
 
-void rtxpt::Scene::_EnvironmentMap::SetRotation(float roll, float pitch, float yaw) {
+void rtxpt::Renderer::_EnvironmentMap::SetRotation(float roll, float pitch, float yaw) {
     g_sampleUIData.EnvironmentMapParams.RotationXYZ.x = roll;
     g_sampleUIData.EnvironmentMapParams.RotationXYZ.y = pitch;
     g_sampleUIData.EnvironmentMapParams.RotationXYZ.z = yaw;
 }
 
-void rtxpt::Scene::_EnvironmentMap::Enabled(bool enabled) {
+void rtxpt::Renderer::_EnvironmentMap::Enabled(bool enabled) {
     g_sampleUIData.EnvironmentMapParams.Enabled = enabled;
 }
 
@@ -616,8 +644,8 @@ void rtxpt::RtxApplication::BeginTick() {
     impl->device_manager->BeginTick();
 }
 
-void RtxApplication::Render() {
-    impl->device_manager->Render();
+void Renderer::Render() {
+    RtxApplication::Instance->impl->device_manager->Render(); 
 }
 
 void rtxpt::RtxApplication::EndTick() {

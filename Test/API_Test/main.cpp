@@ -808,6 +808,7 @@ void loadOBJ(nvrhi::IDevice* device) {
 int main() {
 
 	RtxApplication ins; 
+    ins.Streamline_InitializePreDevice();
 	ins.Init("bistro-programmer-art.scene.json");
     //ins.Init("empty.scene.json");
  
@@ -909,14 +910,14 @@ int main() {
        // ins.GetScene()->SetCameraPosition(Vector3F(-5, -5, 0));
        // ins.GetScene()->SetCameraRotation(0, p.y/10, p.x/10);
       //  ins.GetScene()->SetCameraFOV(p.x/10);
-        ins.GetScene()->SetCameraFixRotation(90, 0, 90);
-        ins.GetScene()->EnvironmentMap.SetRotation(-90, 0, 0);
+        ins.GetRenderer()->SetCameraFixRotation(90, 0, 90);
+        ins.GetRenderer()->EnvironmentMap.SetRotation(-90, 0, 0);
 
         //if (KEY_DOWN('B')) {
             //ins.GetScene()->SetCustormViewMatrix(Matrix4x4(&v[0][0]));
        // }
 
-        ins.Render();
+        ins.GetRenderer()->Render();
         ins.EndTick();
  
 
